@@ -1,0 +1,147 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<title>Face Expression Recognition</title>
+
+<script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+
+<style>
+body {
+  font-family: Arial;
+  text-align: center;
+  background: linear-gradient(120deg,#2196f3,#9c27b0);
+  color: white;
+  padding: 20px;
+}
+
+h1 {
+  font-size: 30px;
+}
+
+.container {
+  background: white;
+  color: black;
+  padding: 20px;
+  border-radius: 20px;
+  max-width: 500px;
+  margin: auto;
+}
+
+video {
+  width: 100%;
+  border-radius: 15px;
+  background: black;
+}
+
+button {
+  padding: 13px 25px;
+  margin: 10px;
+  border: none;
+  border-radius: 10px;
+  background: #673ab7;
+  color: white;
+  font-size: 16px;
+}
+
+#result {
+  font-size: 25px;
+  font-weight: bold;
+  color: #673ab7;
+}
+</style>
+</head>
+
+<body>
+
+<h1>😊 FACE EXPRESSION RECOGNITION</h1>
+<p>Let the computer recognise your expression!</p>
+
+<div class="container">
+
+<video id="video" autoplay muted playsinline></video>
+
+<button onclick="startCamera()">Start Camera</button>
+
+<h2>Detected Expression:</h2>
+<p id="result">Waiting for face...</p>
+
+<p id="status">Loading recognition models...</p>
+
+</div>
+
+<script>
+
+const video = document.getElementById("video");
+const result = document.getElementById("result");
+const statusText = document.getElementById("status");
+
+async function loadModels() {
+  const MODEL_URL =
+  "https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@master/weights";
+
+  await faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL);
+  await faceapi.nets.faceExpressionNet.loadFromUri(MODEL_URL);
+
+  statusText.innerText = "Models loaded! Start the camera.";
+}
+
+async function startCamera() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: true
+    });
+
+    video.srcObject = stream;
+    statusText.innerText = "Camera started!";
+  } catch(error) {
+    statusText.innerText = "Camera permission required!";
+  }
+}
+
+video.addEventListener("play", () => {
+  setInterval(async () => {
+
+    if (!faceapi.nets.faceExpressionNet.isLoaded) return;
+
+    const detections =
+      await faceapi.detectAllFaces(
+        video,
+        new faceapi.TinyFaceDetectorOptions()
+      ).withFaceExpressions();
+
+    if (detections.length > 0) {
+
+      const expressions = detections[0].expressions;
+
+      const best = Object.entries(expressions)
+        .sort((a,b) => b[1] - a[1])[0][0];
+
+      const emojis = {
+        happy: "😊",
+        sad: "😢",
+        angry: "😠",
+        surprised: "😲",
+        fearful: "😨",
+        disgusted: "😖",
+        neutral: "😐"
+      };
+
+      result.innerText =
+        emojis[best] + " " + best.toUpperCase();
+
+    } else {
+      result.innerText = "No face detected";
+    }
+
+  }, 1000);
+});
+
+loadModels().catch(() => {
+  statusText.innerText = "Unable to load models. Check internet.";
+});
+
+</script>
+
+</body>
+</html>
